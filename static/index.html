@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Monitor</title>
+  <script src="/index.js"></script>
+  <link rel="stylesheet" href="/index.css">
+</head>
+
+<body>
+  <header class="app-header">
+
+    <div class="header-left">
+      <span class="app-title">sysmon</span>
+      <div class="connection-status">
+        <span id="connection-dot" class="conn-dot conn-lost"></span>
+        <span id="connection-label">Connecting...</span>
+      </div>
+    </div>
+
+    <div class="header-info">
+      <div class="info-item">
+        <span class="info-label">host</span>
+        <span class="info-value" id="info-hostname">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">os</span>
+        <span class="info-value" id="info-os">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">kernel</span>
+        <span class="info-value" id="info-kernel">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">arch</span>
+        <span class="info-value" id="info-arch">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">cpu</span>
+        <span class="info-value" id="info-cpu-model">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">cores</span>
+        <span class="info-value" id="info-cpu-cores">—</span>
+      </div>
+    </div>
+
+  </header>
+
+  <main class="app-main">
+    <section class="priority-block">
+      <div class="metrics-column">
+
+        <!-- CPU -->
+        <div class="metric-card" id="card-cpu">
+          <div class="metric-card-header">
+            <span class="metric-name">CPU</span>
+            <div class="metric-header-values">
+              <span class="metric-main-value" id="cpu-usage-value">—</span>
+              <span class="metric-secondary" id="cpu-temp-value">—</span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="cpu-history-canvas"></canvas>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="cpu-usage-bar">
+              <span class="progress-label" id="cpu-bar-label">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RAM -->
+        <div class="metric-card" id="card-ram">
+          <div class="metric-card-header">
+            <span class="metric-name">RAM</span>
+            <div class="metric-header-values">
+              <span class="metric-main-value" id="ram-used-value">—</span>
+              <span class="metric-secondary">/ <span id="ram-total-label">—</span></span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="ram-history-canvas"></canvas>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="ram-bar">
+              <span class="progress-label" id="ram-bar-label">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disk -->
+        <div class="metric-card" id="card-disk">
+          <div class="metric-card-header">
+            <span class="metric-name">DISK</span>
+            <div class="metric-header-values">
+              <span class="metric-secondary" id="disk-rw-value">—</span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="disk-history-canvas"></canvas>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="disk-bar">
+              <span class="progress-label" id="disk-bar-label">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Net -->
+        <div class="metric-card" id="card-net">
+          <div class="metric-card-header">
+            <span class="metric-name">NET</span>
+            <div class="metric-header-values">
+              <span class="metric-secondary">
+                ↓ <span id="net-rx-value">—</span>
+                &nbsp;↑ <span id="net-tx-value">—</span>
+              </span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="net-history-canvas"></canvas>
+          </div>
+          <div class="net-bars">
+            <div class="net-bar-row">
+              <span class="net-bar-label">↓ RX</span>
+              <div class="progress-track net-track">
+                <div class="progress-bar" id="net-rx-bar">
+                  <span class="progress-label" id="net-rx-bar-label">0</span>
+                </div>
+              </div>
+            </div>
+            <div class="net-bar-row">
+              <span class="net-bar-label">↑ TX</span>
+              <div class="progress-track net-track">
+                <div class="progress-bar" id="net-tx-bar">
+                  <span class="progress-label" id="net-tx-bar-label">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Правая секция: топ-10 процессов -->
+      <div class="processes-column">
+        <div class="processes-header">
+          <span class="processes-title">Top Processes</span>
+          <span class="processes-count">total: <span id="proc-total-count">—</span></span>
+        </div>
+
+        <table class="proc-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-key="pid">PID</th>
+              <th class="sortable" data-key="name">Name</th>
+              <th class="sortable" data-key="user">User</th>
+              <th class="sortable" data-key="state">St</th>
+              <th class="sortable" data-key="cpu_percent">CPU%</th>
+              <th class="sortable" data-key="ram_rss_mb">RAM</th>
+              <th class="sortable" data-key="ram_percent">RAM%</th>
+            </tr>
+          </thead>
+          <tbody id="proc-tbody"></tbody>
+        </table>
+      </div>
+
+    </section><!-- Приоритетный блок -->
+
+    <!-- Навигация -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="cpu">CPU</button>
+      <button class="tab-btn" data-tab="memory">Memory</button>
+      <button class="tab-btn" data-tab="disk">Disk</button>
+      <button class="tab-btn" data-tab="network">Network</button>
+      <button class="tab-btn tab-btn-all" data-tab="all">All</button>
+    </nav>
+
+    <!-- Содержимое вкладок -->
+    <div class="tabs-content">
+
+      <!-- - - - CPU - - - -->
+      <section class="tab-panel tab-panel--active" id="tab-cpu">
+        <div class="tab-inner">
+
+          <div class="detail-section">
+            <h2 class="detail-title">CPU Overview</h2>
+            <div class="cpu-overview-row">
+              <div class="cpu-stat-box">
+                <span class="stat-label">Total Load</span>
+                <span class="stat-value" id="detail-cpu-usage">—</span>
+              </div>
+              <div class="cpu-stat-box">
+                <span class="stat-label">Temperature</span>
+                <span class="stat-value" id="detail-cpu-temp">—</span>
+              </div>
+              <div class="cpu-stat-box">
+                <span class="stat-label">Model</span>
+                <span class="stat-value small" id="detail-cpu-model">—</span>
+              </div>
+              <div class="cpu-stat-box">
+                <span class="stat-label">Cores / Threads</span>
+                <span class="stat-value" id="detail-cpu-cores">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2 class="detail-title">Per-Core Usage</h2>
+            <div class="chart-container chart-container--tall">
+              <canvas id="cpu-cores-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2 class="detail-title">Core Details</h2>
+            <div class="cores-grid" id="cpu-cores-grid"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RAM -->
+      <section class="tab-panel" id="tab-memory">
+        <div class="tab-inner">
+
+          <div class="detail-section">
+            <h2 class="detail-title">Memory Usage</h2>
+            <div class="mem-stats-row">
+              <div class="mem-stat-block">
+                <span class="stat-label">RAM Used</span>
+                <span class="stat-value" id="detail-ram-used">—</span>
+              </div>
+              <div class="mem-stat-block">
+                <span class="stat-label">RAM Available</span>
+                <span class="stat-value" id="detail-ram-avail">—</span>
+              </div>
+              <div class="mem-stat-block">
+                <span class="stat-label">RAM Total</span>
+                <span class="stat-value" id="detail-ram-total">—</span>
+              </div>
+            </div>
+
+            <div class="progress-track progress-track--large">
+              <div class="progress-bar" id="detail-ram-bar">
+                <span class="progress-label" id="detail-ram-bar-label">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2 class="detail-title">Swap</h2>
+            <div class="mem-stats-row">
+              <div class="mem-stat-block">
+                <span class="stat-label">Swap Used</span>
+                <span class="stat-value" id="detail-swap-used">—</span>
+              </div>
+              <div class="mem-stat-block">
+                <span class="stat-label">Swap Total</span>
+                <span class="stat-value" id="detail-swap-total">—</span>
+              </div>
+            </div>
+
+            <div class="progress-track progress-track--large">
+              <div class="progress-bar" id="detail-swap-bar">
+                <span class="progress-label" id="detail-swap-bar-label">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2 class="detail-title">RAM History</h2>
+            <div class="chart-container chart-container--tall">
+              <canvas id="ram-detail-canvas"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Disk -->
+      <section class="tab-panel" id="tab-disk">
+        <div class="tab-inner">
+          <div class="detail-section">
+            <h2 class="detail-title">Disk Devices</h2>
+            <div id="disk-detail-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Net -->
+      <section class="tab-panel" id="tab-network">
+        <div class="tab-inner">
+          <div class="detail-section">
+            <h2 class="detail-title">Network Interfaces</h2>
+            <div id="net-detail-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Секция со всеми подробными характеристиками -->
+      <section class="tab-panel" id="tab-all">
+        <div class="tab-inner" id="tab-all-inner">
+        </div>
+      </section>
+
+    </div><!-- /tabs-content -->
+
+  </main>
+
+
+</body>
+</html>

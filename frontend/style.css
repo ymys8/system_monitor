@@ -1,0 +1,734 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+
+:root {
+  /* Фоны — от самого тёмного к светлее */
+  --bg-page:       #0d0d0d;   /* фон всей страницы */
+  --bg-card:       #1a1a1a;   /* фон карточек */
+  --bg-card-hover: #202020;   /* карточка при наведении */
+  --bg-table-row:  #161616;   /* строки таблицы */
+  --bg-table-alt:  #1c1c1c;   /* чередующиеся строки */
+
+  /* Обводки */
+  --border:        #2e2e2e;   /* стандартная обводка */
+  --border-bright: #ffffff;   /* активные элементы */
+
+  /* Текст */
+  --text-primary:  #f0f0f0;   /* основной текст */
+  --text-secondary:#888888;   /* второстепенный (лейблы, подписи) */
+  --text-dim:      #444444;   /* совсем приглушённый */
+
+  /* Прогресс-бары */
+  --bar-track:     #2a2a2a;   /* фон трека (пустая часть) */
+  --bar-low:       #4a4a4a;   /* заполнение при нагрузке 0–79% */
+  --bar-high:      #f0f0f0;   /* заполнение при нагрузке 80–100% */
+
+  /* Акцентные цвета — только для графиков и статусов */
+  --accent-cpu:    #4ade80;   /* зелёный — CPU */
+  --accent-ram:    #60a5fa;   /* голубой — RAM */
+  --accent-disk:   #fb923c;   /* оранжевый — Disk */
+  --accent-net:    #c084fc;   /* фиолетовый — Net */
+
+  /* Статусы процессов */
+  --state-run:     #4ade80;   /* Running — зелёный */
+  --state-sleep:   #888888;   /* Sleeping — серый */
+  --state-disk:    #fbbf24;   /* DiskSleep — жёлтый */
+  --state-zombie:  #f87171;   /* Zombie — красный */
+  --state-stop:    #60a5fa;   /* Stopped — голубой */
+
+  /* Размеры и скругления */
+  --radius-sm:     6px;
+  --radius-md:     12px;
+  --radius-lg:     18px;
+  --radius-full:   9999px;    /* полностью круглые концы */
+
+  /* Толщина обводки */
+  --border-width:  1px;
+
+  /* Шрифт */
+  --font:          'JetBrains Mono', 'Courier New', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin:     0;
+  padding:    0;
+}
+
+body {
+  background-color: var(--bg-page);
+  color:            var(--text-primary);
+  font-family:      var(--font);
+  font-size:        13px;
+  line-height:      1.5;
+  min-height:       100vh;
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-page); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb:hover { background: #444; }
+
+.app-header {
+  position:         sticky;
+  top:              0;
+  z-index:          100;
+  display:          flex;
+  align-items:      center;
+  justify-content:  space-between;
+  padding:          10px 20px;
+  background-color: var(--bg-card);
+  border-bottom:    var(--border-width) solid var(--border);
+}
+
+.header-left {
+  display:     flex;
+  align-items: center;
+  gap:         16px;
+}
+
+.app-title {
+  font-size:   15px;
+  font-weight: 600;
+  color:       var(--text-primary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* Индикатор соединения */
+.connection-status {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+  font-size:   11px;
+  color:       var(--text-secondary);
+}
+
+/* Цветная точка — TypeScript переключает класс */
+.conn-dot {
+  width:         7px;
+  height:        7px;
+  border-radius: var(--radius-full);
+  flex-shrink:   0;
+  /* Плавное мигание при потере соединения */
+  transition:    background-color 0.4s ease;
+}
+
+.conn-ok   { background-color: var(--state-run); }
+.conn-lost {
+  background-color: var(--state-zombie);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+.header-info {
+  display: flex;
+  gap:     24px;
+}
+
+.info-item {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-end;
+  gap:            1px;
+}
+
+.info-label {
+  font-size: 9px;
+  color:     var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.info-value {
+  font-size:   12px;
+  color:       var(--text-primary);
+  white-space: nowrap;
+  max-width:   200px;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+}
+
+.app-main {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ============================================================
+   ПРИОРИТЕТНЫЙ БЛОК
+   ============================================================ */
+.priority-block {
+  display:               grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap:                   16px;
+  align-items:           start;
+}
+
+/* Левая колонка: карточки метрик идут вертикально */
+.metrics-column {
+  display:        flex;
+  flex-direction: column;
+  gap:            10px;
+}
+
+/* Карточка одной категории (CPU, RAM, Disk, Net) */
+.metric-card {
+  background:    var(--bg-card);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding:       14px 16px;
+  display:       flex;
+  flex-direction: column;
+  gap:           10px;
+  /* Плавное выделение при наведении */
+  transition:    border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.metric-card:hover {
+  border-color:     var(--text-dim);
+  background-color: var(--bg-card-hover);
+}
+
+/* Верхняя строка карточки: имя категории + текущее значение */
+.metric-card-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+}
+
+.metric-name {
+  font-size:      10px;
+  font-weight:    600;
+  color:          var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.metric-header-values {
+  display:     flex;
+  align-items: baseline;
+  gap:         8px;
+}
+
+.metric-main-value {
+  font-size:   20px;
+  font-weight: 500;
+  color:       var(--text-primary);
+}
+
+.metric-secondary {
+  font-size: 11px;
+  color:     var(--text-secondary);
+}
+
+/* ============================================================
+   ПРОГРЕСС-БАРЫ
+   ============================================================ */
+.progress-track {
+  width:         100%;
+  height:        26px;
+  background:    var(--bar-track);
+  border-radius: var(--radius-full);
+  border:        var(--border-width) solid var(--border);
+  overflow:      hidden;   /* бар не вылезает за скругление */
+  position:      relative; /* для абсолютного позиционирования лейбла */
+}
+
+/* Заполненная часть бара */
+.progress-bar {
+  height:           100%;
+  background-color: var(--bar-low);
+  border-radius:    var(--radius-full);
+  /* Плавное изменение ширины при обновлении данных */
+  transition:       width 0.6s ease, background-color 0.4s ease;
+  position:         relative;
+  min-width:        2px; /* виден даже при 0% */
+}
+
+/* Белый бар при высокой нагрузке */
+.progress-bar.usage-high {
+  background-color: var(--bar-high);
+}
+
+/* Текст процента поверх бара */
+.progress-label {
+  position:  absolute;
+  /* Центрируем по вертикали и горизонтали относительно трека */
+  top:       50%;
+  left:      50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  font-weight: 500;
+  color:     var(--text-primary);
+  /* Текст всегда читаем поверх и бара, и пустой части */
+  mix-blend-mode: difference;
+  white-space: nowrap;
+  pointer-events: none; /* клики проходят сквозь текст */
+}
+
+/* Большой прогресс-бар для детальных вкладок */
+.progress-track--large {
+  height: 36px;
+}
+
+/* Пара маленьких баров для сети (RX / TX) */
+.net-bars {
+  display:        flex;
+  flex-direction: column;
+  gap:            6px;
+}
+
+.net-bar-row {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+}
+
+.net-bar-label {
+  font-size:   10px;
+  color:       var(--text-secondary);
+  width:       28px;
+  flex-shrink: 0;
+}
+
+.net-track {
+  flex:   1;
+  height: 18px;
+}
+
+/* ============================================================
+   ПРАВАЯ КОЛОНКА — ТАБЛИЦА ПРОЦЕССОВ
+   ============================================================ */
+.processes-column {
+  background:    var(--bg-card);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding:       14px 16px;
+  display:       flex;
+  flex-direction: column;
+  gap:           10px;
+}
+
+.processes-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+}
+
+.processes-title {
+  font-size:      10px;
+  font-weight:    600;
+  color:          var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.processes-count {
+  font-size: 11px;
+  color:     var(--text-dim);
+}
+
+/* Таблица процессов */
+.proc-table {
+  width:           100%;
+  border-collapse: collapse;
+  font-size:       12px;
+}
+
+.proc-table thead th {
+  padding:        5px 8px;
+  text-align:     left;
+  color:          var(--text-secondary);
+  font-size:      10px;
+  font-weight:    500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom:  var(--border-width) solid var(--border);
+  white-space:    nowrap;
+}
+
+/* Сортируемые заголовки — курсор меняется, подсвечиваются */
+.sortable {
+  cursor:     pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.sortable:hover { color: var(--text-primary); }
+
+/* Активная колонка сортировки */
+.sortable.sort-active {
+  color: var(--text-primary);
+}
+
+/* Стрелка сортировки */
+.sortable.sort-asc::after  { content: ' ↑'; }
+.sortable.sort-desc::after { content: ' ↓'; }
+
+/* Строки таблицы */
+.proc-table tbody tr {
+  background-color: var(--bg-table-row);
+  transition:       background-color 0.15s ease;
+}
+
+/* Чередование строк для читаемости */
+.proc-table tbody tr:nth-child(even) {
+  background-color: var(--bg-table-alt);
+}
+
+.proc-table tbody tr:hover {
+  background-color: #242424;
+}
+
+.proc-table tbody td {
+  padding:     5px 8px;
+  white-space: nowrap;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+  max-width:   120px;
+  border-bottom: var(--border-width) solid #1f1f1f;
+}
+
+/* Колонка с именем процесса — чуть ярче */
+.proc-table .col-name {
+  color:     var(--text-primary);
+  font-weight: 500;
+  max-width: 140px;
+}
+
+/* Высокая загрузка CPU — строка выделяется */
+.proc-table tr.proc-high-cpu td {
+  color: var(--text-primary);
+}
+
+/* Бейджи состояния процесса */
+.state-badge {
+  display:       inline-block;
+  padding:       1px 6px;
+  border-radius: var(--radius-full);
+  font-size:     10px;
+  font-weight:   500;
+  border:        var(--border-width) solid currentColor;
+}
+
+.state-run     { color: var(--state-run);    }
+.state-sleep   { color: var(--state-sleep);  }
+.state-disk    { color: var(--state-disk);   }
+.state-zombie  { color: var(--state-zombie); }
+.state-stop    { color: var(--state-stop);   }
+.state-unknown { color: var(--text-dim);     }
+
+/* ============================================================
+   НАВИГАЦИЯ — ТАБЫ
+   ============================================================ */
+.tabs-nav {
+  display:    flex;
+  gap:        8px;
+  padding:    4px 0;
+}
+
+.tab-btn {
+  padding:       8px 20px;
+  background:    transparent;
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-full);   /* полностью круглые кнопки */
+  color:         var(--text-secondary);
+  font-family:   var(--font);
+  font-size:     12px;
+  font-weight:   500;
+  cursor:        pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition:    border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.tab-btn:hover {
+  border-color: var(--text-dim);
+  color:        var(--text-primary);
+}
+
+/* Активный таб — белая обводка, белый текст */
+.tab-btn.active {
+  border-color:     var(--border-bright);
+  color:            var(--text-primary);
+  background-color: #1e1e1e;
+}
+
+/* Кнопка All — пунктирная обводка, чуть особенная */
+.tab-btn-all {
+  border-style: dashed;
+  margin-left:  auto; /* прижимаем к правому краю */
+}
+
+.tab-btn-all.active {
+  border-style: solid;
+}
+
+/* ============================================================
+   ДЕТАЛЬНЫЕ ВКЛАДКИ
+   ============================================================ */
+.tabs-content {
+  position: relative;
+}
+
+.tab-panel {
+  /* Скрываем через visibility а не display:none —
+     так canvas остаётся в DOM и Chart.js может инициализироваться.
+     position:absolute + pointer-events:none — панель не занимает место
+     и не перехватывает клики когда скрыта. */
+  position:       absolute;
+  visibility:     hidden;
+  pointer-events: none;
+  opacity:        0;
+  width:          100%;
+}
+
+.tab-panel--active {
+  position:       relative;
+  visibility:     visible;
+  pointer-events: auto;
+  opacity:        1;
+}
+
+.tab-inner {
+  display:        flex;
+  flex-direction: column;
+  gap:            16px;
+  padding:        4px 0;
+}
+
+/* Секция внутри вкладки */
+.detail-section {
+  background:    var(--bg-card);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding:       20px;
+  display:       flex;
+  flex-direction: column;
+  gap:           16px;
+}
+
+.detail-title {
+  font-size:      10px;
+  font-weight:    600;
+  color:          var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+/* ============================================================
+   ГРАФИКИ
+   ============================================================ */
+.chart-container {
+  width:    100%;
+  height:   80px;  /* высота в приоритетном блоке */
+  position: relative;
+}
+
+.chart-container--tall {
+  height: 200px;   /* высота в детальных вкладках */
+}
+
+/* ============================================================
+   CPU — ДЕТАЛЬНАЯ ВКЛАДКА
+   ============================================================ */
+.cpu-overview-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.cpu-stat-box {
+  background:    var(--bg-page);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  padding:       12px;
+  display:       flex;
+  flex-direction: column;
+  gap:           4px;
+}
+
+.stat-label {
+  font-size:      9px;
+  color:          var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.stat-value {
+  font-size:   18px;
+  font-weight: 500;
+  color:       var(--text-primary);
+}
+
+/* Для длинного текста (модель CPU) */
+.stat-value.small {
+  font-size: 11px;
+}
+
+/* Сетка мини-карточек ядер */
+.cores-grid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap:                   8px;
+}
+
+.core-card {
+  background:    var(--bg-page);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  padding:       10px;
+  display:       flex;
+  flex-direction: column;
+  align-items:   center;
+  gap:           3px;
+  transition:    border-color 0.2s ease;
+}
+
+.core-card:hover { border-color: var(--text-dim); }
+
+.core-label {
+  font-size:   9px;
+  color:       var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.core-usage {
+  font-size:   14px;
+  font-weight: 500;
+  color:       var(--text-primary);
+}
+
+.core-freq {
+  font-size: 10px;
+  color:     var(--text-secondary);
+}
+
+/* ============================================================
+   RAM — ДЕТАЛЬНАЯ ВКЛАДКА
+   ============================================================ */
+.mem-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.mem-stat-block {
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+}
+
+/* ============================================================
+   ДИСКИ — ДЕТАЛЬНАЯ ВКЛАДКА
+   ============================================================ */
+.disk-device-card {
+  background:    var(--bg-page);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  padding:       14px;
+  display:       flex;
+  flex-direction: column;
+  gap:           10px;
+  margin-bottom: 8px;
+}
+
+.disk-device-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+}
+
+.disk-mount {
+  font-size:   13px;
+  font-weight: 500;
+  color:       var(--text-primary);
+}
+
+.disk-device-name {
+  font-size: 11px;
+  color:     var(--text-secondary);
+}
+
+.disk-stats-row {
+  display: flex;
+  gap:     20px;
+}
+
+.disk-stat {
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+}
+
+/* График диска */
+.disk-chart-wrap {
+  height:   60px;
+  position: relative;
+}
+
+/* ============================================================
+   СЕТЬ — ДЕТАЛЬНАЯ ВКЛАДКА
+   ============================================================ */
+.net-iface-card {
+  background:    var(--bg-page);
+  border:        var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  padding:       14px;
+  display:       flex;
+  flex-direction: column;
+  gap:           10px;
+  margin-bottom: 8px;
+}
+
+.net-iface-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+}
+
+.net-iface-name {
+  font-size:   13px;
+  font-weight: 500;
+  color:       var(--text-primary);
+}
+
+.net-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap:     12px;
+}
+
+.net-stat {
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+}
+
+/* График сети */
+.net-chart-wrap {
+  height:   60px;
+  position: relative;
+}
+
+/* ============================================================
+   ВКЛАДКА ALL
+   Разбита на две колонки чтобы диск и сеть шли рядом.
+   ============================================================ */
+.all-grid {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   16px;
+}
+
+/* Минимальная ширина страницы — меньше не сжимается, появляется скролл */
+body {
+  min-width: 1024px;
+}
